@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#090d10">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="사령부 앱">
+  <title>사령부 앱</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #090d10;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Noto Sans KR", sans-serif;
+    }
+    #appFrame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #090d10;
+      display: block;
+    }
+    /* 첫 로딩 스플래시 */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: radial-gradient(circle at 50% 35%, #11241c 0%, #090d10 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      color: #d9f9e6;
+      transition: opacity 0.28s ease;
+    }
+    #splash.hide { opacity: 0; pointer-events: none; }
+    .sp-ring {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 3px solid rgba(57, 255, 20, 0.2);
+      border-top-color: #39ff14;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .sp-title { font-size: 15px; font-weight: 900; letter-spacing: 0.4px; color: #86ff73; }
+    .sp-sub { font-size: 12px; color: #8aa5b4; }
+
+    /* 앱 바로가기 설치 플로팅 버튼 (설치된 앱 모드에서는 자동 숨김) */
+    #installFab {
+      position: fixed;
+      right: 12px;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      z-index: 80;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px 6px 12px;
+      border-radius: 999px;
+      background: rgba(10, 26, 18, 0.94);
+      border: 1.5px solid #39ff14;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 12px rgba(57, 255, 20, 0.22);
+      backdrop-filter: blur(8px);
+      color: #e6fff0;
+      font-size: 12.5px;
+      font-weight: 900;
+    }
+    #installFab.show { display: inline-flex; }
+    #installBtn {
+      border: 0;
+      border-radius: 999px;
+      padding: 6px 12px;
+      background: linear-gradient(180deg, #39ff14, #1eb80b);
+      color: #031507;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    #installDismiss {
+      border: 0;
+      background: transparent;
+      color: #8aa899;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      padding: 2px 6px;
+      line-height: 1;
+    }
+
+    /* 설치 안내 모달 (아이폰/삼성/PC 공통) */
+    #guideModal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+    }
+    #guideModal.show { display: flex; }
+    .guide-card {
+      width: 100%;
+      max-width: 390px;
+      background: #0e1820;
+      border: 1.5px solid #39ff14;
+      border-radius: 14px;
+      padding: 18px 16px;
+      color: #eaf7f0;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+    .guide-title {
+      font-size: 16px;
+      font-weight: 900;
+      color: #86ff73;
+      margin: 0 0 10px 0;
+    }
+    .guide-steps {
+      background: #081118;
+      border: 1px solid #213745;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #d9eef8;
+      margin-bottom: 12px;
+    }
+    .guide-steps strong { color: #86ff73; }
+    .guide-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .g-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid #2c4a5c;
+      background: #142531;
+      color: #eaf6ff;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .g-btn.primary {
+      background: linear-gradient(180deg, #22c55e, #15803d);
+      border-color: #4ade80;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="splash">
+    <div class="sp-ring"></div>
+    <div class="sp-title">⚡ 사령부 앱 실행 중...</div>
+    <div class="sp-sub">잠시만 기다려 주세요</div>
+  </div>
+
+  <iframe
+    id="appFrame"
+    title="Command Hub"
+    allow="microphone; autoplay; clipboard-read; clipboard-write; fullscreen"
+    allowfullscreen
+  ></iframe>
+
+  <!-- 바탕화면 앱 바로가기 설치 플로팅 바 -->
+  <div id="installFab" role="region" aria-label="앱 바로가기 설치">
+    <span>📲 앱처럼 바로열기</span>
+    <button id="installBtn" type="button" onclick="triggerInstallApp()">앱 설치</button>
+    <button id="installDismiss" type="button" onclick="dismissInstallFab()" title="닫기">×</button>
+  </div>
+
+  <!-- 브라우저별 설치 안내 모달 -->
+  <div id="guideModal" onclick="if(event.target===this) closeGuideModal()">
+    <div class="guide-card">
+      <h2 class="guide-title">📲 바탕화면에 앱처럼 바로가기 만들기</h2>
+      <div id="guideSteps" class="guide-steps"></div>
+      <div class="guide-actions">
+        <button type="button" class="g-btn" onclick="copyCleanUrl()">🔗 주소 복사</button>
+        <button type="button" class="g-btn primary" onclick="closeGuideModal()">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbxoEN5IExg0KBxTj2oIuD3934G8B_m2QUD1fsd9Pi_-tupraeZQQaNfbZQdy8Rk1lMx/exec';
+
+    // URL 쿼리(?role=문화부장 등)를 그대로 내부 웹앱에 전달
+    const frame = document.getElementById('appFrame');
+    const qs = window.location.search || '';
+    frame.src = GAS_EXEC_URL + qs;
+
+    const splash = document.getElementById('splash');
+    let splashHidden = false;
+    function hideSplash() {
+      if (splashHidden) return;
+      splashHidden = true;
+      splash.classList.add('hide');
+      setTimeout(function() { splash.style.display = 'none'; }, 350);
+    }
+    frame.addEventListener('load', hideSplash);
+    setTimeout(hideSplash, 5000);
+
+    // PWA Service Worker 등록
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(function() {});
+    }
+
+    let deferredPrompt = null;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const fab = document.getElementById('installFab');
+
+    function showInstallFabIfAllowed() {
+      if (isStandalone) return;
+      try {
+        if (sessionStorage.getItem('install_fab_dismissed') === '1') return;
+      } catch (e) {}
+      fab.classList.add('show');
+    }
+
+    function dismissInstallFab() {
+      fab.classList.remove('show');
+      try { sessionStorage.setItem('install_fab_dismissed', '1'); } catch (e) {}
+    }
+
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      showInstallFabIfAllowed();
+    });
+
+    window.addEventListener('appinstalled', function() {
+      deferredPrompt = null;
+      fab.classList.remove('show');
+    });
+
+    // 설치되지 않은 일반 브라우저에서는 2.5초 뒤 깔끔한 앱 설치 버튼 표시
+    if (!isStandalone) {
+      setTimeout(showInstallFabIfAllowed, 2500);
+    }
+
+    function detectPlatformGuideHtml() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isSamsung = /SamsungBrowser/i.test(ua);
+      const isAndroid = /Android/i.test(ua);
+      const isKakao = /KAKAOTALK/i.test(ua);
+
+      if (isKakao) {
+        return '지금 <strong>카카오톡 내부 브라우저</strong>로 열려 있습니다.<br><br>' +
+          '1️⃣ 우측 하단 <strong>[⋮]</strong> 또는 <strong>[다른 브라우저로 열기]</strong> 터치<br>' +
+          '2️⃣ 크롬·삼성인터넷·사파리에서 열린 뒤 <strong>[앱 설치]</strong>를 누르면 바탕화면에 앱 아이콘이 생성됩니다!';
+      }
+      if (isIOS) {
+        return '<strong>아이폰(Safari) 홈 화면 추가 방법</strong><br><br>' +
+          '1️⃣ 화면 맨 아래 가운데 <strong>공유 버튼 [⬆️]</strong> 터치<br>' +
+          '2️⃣ 아래로 내려 <strong>[홈 화면에 추가 ➕]</strong> 터치<br>' +
+          '3️⃣ 우측 상단 <strong>[추가]</strong> 누르면 바탕화면에 앱 아이콘 완성!';
+      }
+      if (isSamsung && isAndroid) {
+        return '<strong>삼성 인터넷(안드로이드) 앱 설치 방법</strong><br><br>' +
+          '1️⃣ 주소창 오른쪽 <strong>[⬇️ 설치]</strong> 아이콘 또는 하단 메뉴 <strong>[≡]</strong> 터치<br>' +
+          '2️⃣ <strong>[현재 페이지 추가] → [홈 화면]</strong> 선택<br>' +
+          '3️⃣ 바탕화면 아이콘으로 터치 한 번에 실행!';
+      }
+      if (isAndroid) {
+        return '<strong>안드로이드(크롬) 앱 설치 방법</strong><br><br>' +
+          '1️⃣ 우측 상단 <strong>[⋮] 메뉴</strong> 터치<br>' +
+          '2️⃣ <strong>[홈 화면에 추가]</strong> 또는 <strong>[앱 설치]</strong> 선택<br>' +
+          '3️⃣ 바탕화면에 앱 아이콘이 바로 생성됩니다!';
+      }
+      return '<strong>PC(삼성 브라우저 · 크롬 · 엣지) 바로가기 설치</strong><br><br>' +
+        '1️⃣ 상단 주소창 오른쪽 끝 <strong>[⊕ 앱 설치]</strong> 아이콘 클릭<br>' +
+        '   (또는 메뉴 <strong>[⋮ / ≡] → [앱으로 설치 / 바로가기 만들기]</strong>)<br>' +
+        '2️⃣ 바탕화면과 작업표시줄에 진짜 PC 프로그램처럼 아이콘이 생깁니다!';
+    }
+
+    function triggerInstallApp() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function(choice) {
+          if (choice && choice.outcome === 'accepted') {
+            fab.classList.remove('show');
+          }
+          deferredPrompt = null;
+        }).catch(function() {
+          openGuideModal();
+        });
+        return;
+      }
+      openGuideModal();
+    }
+
+    function openGuideModal() {
+      document.getElementById('guideSteps').innerHTML = detectPlatformGuideHtml();
+      document.getElementById('guideModal').classList.add('show');
+    }
+
+    function closeGuideModal() {
+      document.getElementById('guideModal').classList.remove('show');
+    }
+
+    function copyCleanUrl() {
+      const url = window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function() {
+          alert('전용 앱 주소가 복사되었습니다!\n' + url);
+        }).catch(function() {
+          prompt('아래 주소를 복사하세요:', url);
+        });
+      } else {
+        prompt('아래 주소를 복사하세요:', url);
+      }
+    }
+
+    // 내부 앱(union-hub)에서도 버튼 클릭으로 네이티브 설치 팝업 호출 가능
+    window.addEventListener('message', function(ev) {
+      const d = ev && ev.data;
+      if (d && d.type === 'UNION_OPEN_INSTALL_APP') {
+        triggerInstallApp();
+      }
+    });
+  </script>
+</body>
+</html>
