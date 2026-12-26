@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cmd-launcher-v2';
+const CACHE_NAME = 'cmd-launcher-v3';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function(ev) {

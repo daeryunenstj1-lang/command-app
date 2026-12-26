@@ -330,11 +330,32 @@
       }
     }
 
-    // 내부 앱(union-hub)에서도 버튼 클릭으로 네이티브 설치 팝업 호출 가능
+    function applyAppBadgeCount(rawCount) {
+      const n = Math.max(0, Math.min(99, parseInt(rawCount, 10) || 0));
+      try {
+        document.title = n > 0 ? ('(' + n + ') 사령부 앱') : '사령부 앱';
+      } catch (e) {}
+      try {
+        if (typeof navigator !== 'undefined') {
+          if (n > 0 && typeof navigator.setAppBadge === 'function') {
+            navigator.setAppBadge(n).catch(function() {});
+          } else if (n === 0 && typeof navigator.clearAppBadge === 'function') {
+            navigator.clearAppBadge().catch(function() {});
+          }
+        }
+      } catch (e) {}
+    }
+
+    // 내부 앱에서도 네이티브 설치 팝업 및 앱 아이콘 알림 배지 제어 가능
     window.addEventListener('message', function(ev) {
       const d = ev && ev.data;
-      if (d && d.type === 'UNION_OPEN_INSTALL_APP') {
+      if (!d || typeof d !== 'object') return;
+      if (d.type === 'UNION_OPEN_INSTALL_APP') {
         triggerInstallApp();
+        return;
+      }
+      if (d.type === 'UNION_BADGE_COUNT') {
+        applyAppBadgeCount(d.count);
       }
     });
   </script>
