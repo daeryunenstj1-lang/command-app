@@ -1,5 +1,5 @@
-const CACHE_NAME = 'cmd-launcher-v3';
-const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'cmd-launcher-v4';
+const SHELL_ASSETS = ['./', './index.html', './manifest.json?v=2', './icon-192.png?v=2', './icon-512.png?v=2', './apple-touch-icon.png?v=2'];
 
 self.addEventListener('install', function(ev) {
   ev.waitUntil(
